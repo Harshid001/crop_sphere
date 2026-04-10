@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "94cc9f39-f108-4bf9-a816-b429d48d12d9"
+      }
+    },
+    "android": {
+      "package": "com.harshid1.cropsphere"
+    }
+  }
+}
