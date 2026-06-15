@@ -1,9 +1,19 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
 import ChatInterface from "./components/ChatInterface";
 import { regionOptions } from "./data/options";
+import { getRegions, submitFarmInput } from "./services/api";
 
-const API_BASE_URL = "/api/recommend-crop";
+import HomePage from "./pages/HomePage";
+import ProfilePage from "./pages/ProfilePage";
+import WeatherPage from "./pages/WeatherPage";
+import ScoringPage from "./pages/ScoringPage";
+import CropsPage from "./pages/CropsPage";
+import RotationPage from "./pages/RotationPage";
+import RiskPage from "./pages/RiskPage";
+import HistoryPage from "./pages/HistoryPage";
+import AnalysisPage from "./pages/AnalysisPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 const defaultFormState = {
   state: "Andhra Pradesh",
@@ -14,7 +24,7 @@ const defaultFormState = {
   previousCrop: "",
 };
 
-function App() {
+function AppContent() {
   const [formState, setFormState] = useState(defaultFormState);
   const [districts, setDistricts] = useState(regionOptions);
   const [loading, setLoading] = useState(false);
@@ -23,17 +33,13 @@ function App() {
   const [sessions, setSessions] = useState([]);
   const [activeFilter, setActiveFilter] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let ignore = false;
-    axios
-      .get(`${API_BASE_URL}/regions`)
-      .then((response) => {
-        if (!ignore) setDistricts(response.data);
-      })
-      .catch(() => {
-        if (!ignore) setDistricts(regionOptions);
-      });
+    getRegions().then((data) => {
+      if (!ignore) setDistricts(data);
+    });
     return () => { ignore = true; };
   }, []);
 
@@ -52,12 +58,12 @@ function App() {
     setResult(null);
     setActiveFilter(null);
 
-    try {
-      const response = await axios.post(`${API_BASE_URL}/farm-input`, formState);
-      const data = response.data;
-      setResult(data);
+    const { data, error } = await submitFarmInput(formState);
 
-      // Save to session history
+    if (error) {
+      setErrorMessage(error);
+    } else if (data) {
+      setResult(data);
       const session = {
         id: Date.now(),
         timestamp: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
@@ -69,14 +75,9 @@ function App() {
         formState: { ...formState },
       };
       setSessions((prev) => [session, ...prev]);
-    } catch (error) {
-      const nextMessage =
-        error.response?.data?.error ||
-        "Unable to reach the recommendation API. Ensure the backend is running on port 5000.";
-      setErrorMessage(nextMessage);
-    } finally {
-      setLoading(false);
     }
+
+    setLoading(false);
   }
 
   function handleSelectSession(session) {
@@ -84,24 +85,52 @@ function App() {
     setFormState(session.formState);
     setActiveFilter(null);
     setSidebarOpen(false);
+    navigate("/analysis");
   }
 
   return (
     <ChatInterface
-      formState={formState}
-      districts={districts}
-      onFieldChange={updateField}
-      onSubmit={handleSubmit}
-      loading={loading}
-      errorMessage={errorMessage}
-      result={result}
-      sessions={sessions}
-      onSelectSession={handleSelectSession}
-      activeFilter={activeFilter}
-      onFilterChange={setActiveFilter}
       sidebarOpen={sidebarOpen}
       onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
-    />
+      sessions={sessions}
+      onSelectSession={handleSelectSession}
+    >
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <HomePage
+              formState={formState}
+              districts={districts}
+              onFieldChange={updateField}
+              onSubmit={handleSubmit}
+              loading={loading}
+              errorMessage={errorMessage}
+              result={result}
+              activeFilter={activeFilter}
+              onFilterChange={setActiveFilter}
+            />
+          }
+        />
+        <Route path="/profile" element={<ProfilePage formState={formState} />} />
+        <Route path="/weather" element={<WeatherPage formState={formState} />} />
+        <Route path="/scoring" element={<ScoringPage />} />
+        <Route path="/crops" element={<CropsPage />} />
+        <Route path="/rotation" element={<RotationPage />} />
+        <Route path="/risk" element={<RiskPage result={result} />} />
+        <Route path="/history" element={<HistoryPage sessions={sessions} onSelectSession={handleSelectSession} />} />
+        <Route path="/analysis" element={<AnalysisPage result={result} activeFilter={activeFilter} onFilterChange={setActiveFilter} />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </ChatInterface>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
   );
 }
 

@@ -1,13 +1,24 @@
+import { Link, useLocation } from "react-router-dom";
 import {
-  Sprout, Bot, LoaderCircle, Menu, X, Clock, ChevronRight, Zap, CloudSun, BarChart3, RefreshCw, Shield
+  Sprout, Menu, X, Clock, ChevronRight, CloudSun, Zap, BarChart3, RefreshCw, Shield,
+  Home, User, History, FlaskConical,
 } from "lucide-react";
-import InputBox from "./InputBox";
-import RecommendationCards from "./RecommendationCards";
 
-function ChatInterface({
-  formState, districts, onFieldChange, onSubmit, loading, errorMessage, result,
-  sessions, onSelectSession, activeFilter, onFilterChange, sidebarOpen, onToggleSidebar,
-}) {
+const navItems = [
+  { icon: <Home size={15} />, label: "Dashboard", path: "/", desc: "Home" },
+  { icon: <User size={15} />, label: "Farmer Profile", path: "/profile", desc: "Account overview" },
+  { icon: <CloudSun size={15} />, label: "Live Weather", path: "/weather", desc: "Open-Meteo API" },
+  { icon: <Zap size={15} />, label: "Smart Scoring", path: "/scoring", desc: "6-factor algorithm" },
+  { icon: <BarChart3 size={15} />, label: "25 Crops DB", path: "/crops", desc: "Cost & yield data" },
+  { icon: <RefreshCw size={15} />, label: "Crop Rotation", path: "/rotation", desc: "Rotation rules" },
+  { icon: <Shield size={15} />, label: "Risk Analysis", path: "/risk", desc: "Weather + market" },
+  { icon: <History size={15} />, label: "History", path: "/history", desc: "Past sessions" },
+  { icon: <FlaskConical size={15} />, label: "Analysis", path: "/analysis", desc: "Results view" },
+];
+
+function ChatInterface({ sidebarOpen, onToggleSidebar, sessions, onSelectSession, children }) {
+  const location = useLocation();
+
   return (
     <div className="flex min-h-screen">
       {/* Mobile overlay */}
@@ -27,7 +38,7 @@ function ChatInterface({
         {/* Sidebar Header */}
         <div className="p-6 pb-4">
           <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3">
+            <Link to="/" className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center shadow-lg shadow-brand-500/25">
                 <Sprout size={20} />
               </div>
@@ -35,31 +46,41 @@ function ChatInterface({
                 <h1 className="font-display font-bold text-lg leading-tight">AgriMind AI</h1>
                 <p className="text-[11px] text-brand-300/70 tracking-wide uppercase">Crop Intelligence</p>
               </div>
-            </div>
+            </Link>
             <button onClick={onToggleSidebar} className="lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-brand-300">
               <X size={18} />
             </button>
           </div>
 
-          {/* Features mini cards */}
+          {/* Navigation items */}
           <div className="space-y-1 mt-5">
-            {[
-              { icon: <CloudSun size={15} />, label: "Live Weather", desc: "Open-Meteo API" },
-              { icon: <Zap size={15} />, label: "Smart Scoring", desc: "6-factor algorithm" },
-              { icon: <BarChart3 size={15} />, label: "25 Crops DB", desc: "Cost & yield data" },
-              { icon: <RefreshCw size={15} />, label: "Crop Rotation", desc: "Rotation rules" },
-              { icon: <Shield size={15} />, label: "Risk Analysis", desc: "Weather + market" },
-            ].map((item, i) => (
-              <div key={i} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.04] transition-colors group">
-                <div className="w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center text-brand-400 group-hover:text-brand-300 transition-colors">
-                  {item.icon}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-brand-100 leading-tight">{item.label}</p>
-                  <p className="text-[11px] text-brand-400 leading-tight">{item.desc}</p>
-                </div>
-              </div>
-            ))}
+            {navItems.map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => { if (sidebarOpen) onToggleSidebar(); }}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors group ${
+                    isActive
+                      ? "bg-white/[0.08] border border-brand-700"
+                      : "hover:bg-white/[0.04] border border-transparent"
+                  }`}
+                >
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                    isActive
+                      ? "bg-brand-500/20 text-brand-300"
+                      : "bg-white/[0.06] text-brand-400 group-hover:text-brand-300"
+                  }`}>
+                    {item.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <p className={`text-[13px] font-medium leading-tight ${isActive ? "text-white" : "text-brand-100"}`}>{item.label}</p>
+                    <p className="text-[11px] text-brand-400 leading-tight">{item.desc}</p>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
 
@@ -134,63 +155,12 @@ function ChatInterface({
                 </div>
               </div>
             </div>
-
-            <button
-              type="button"
-              id="btn-recommend"
-              onClick={onSubmit}
-              disabled={loading}
-              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full
-                bg-gradient-to-r from-brand-600 to-brand-500
-                text-white font-semibold text-[13px]
-                shadow-lg shadow-brand-500/25
-                hover:shadow-xl hover:shadow-brand-500/30 hover:-translate-y-0.5
-                disabled:opacity-60 disabled:cursor-wait disabled:hover:translate-y-0
-                transition-all duration-200"
-            >
-              {loading ? <LoaderCircle size={16} className="spinner" /> : <Bot size={16} />}
-              <span className="hidden sm:inline">{loading ? "Analyzing..." : "Generate Crop Recommendations"}</span>
-              <span className="sm:hidden">{loading ? "..." : "Analyze"}</span>
-            </button>
           </div>
         </header>
 
-        {/* Main Content Area */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-          {/* Loading Overlay */}
-          {loading && (
-            <div className="animate-fade-in bg-gradient-to-br from-brand-50 to-white border border-brand-200 rounded-2xl p-8 text-center shadow-sm">
-              <div className="flex items-center justify-center gap-2 mb-4">
-                <div className="loader-dot w-2.5 h-2.5 rounded-full bg-brand-500"></div>
-                <div className="loader-dot w-2.5 h-2.5 rounded-full bg-brand-500"></div>
-                <div className="loader-dot w-2.5 h-2.5 rounded-full bg-brand-500"></div>
-              </div>
-              <p className="font-display font-semibold text-brand-800 text-lg">Analyzing your farm conditions...</p>
-              <p className="text-sm text-brand-600/80 mt-2">Fetching live weather data, evaluating 25 crops across 6 scoring factors</p>
-            </div>
-          )}
-
-          {/* Input Form */}
-          {!loading && (
-            <InputBox formState={formState} districts={districts} onFieldChange={onFieldChange} />
-          )}
-
-          {/* Error */}
-          {errorMessage && (
-            <div id="error-message" className="animate-slide-up bg-red-50 border border-red-200 rounded-2xl px-5 py-4 text-red-700 text-sm flex items-start gap-3">
-              <span className="text-red-400 text-lg mt-0.5">⚠️</span>
-              <p>{errorMessage}</p>
-            </div>
-          )}
-
-          {/* Results */}
-          {!loading && (
-            <RecommendationCards
-              result={result}
-              activeFilter={activeFilter}
-              onFilterChange={onFilterChange}
-            />
-          )}
+        {/* Main Content Area — renders routed page */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {children}
         </div>
       </main>
     </div>
